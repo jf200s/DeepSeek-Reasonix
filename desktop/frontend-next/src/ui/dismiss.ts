@@ -8,18 +8,20 @@ import { listenAction } from "./listen";
 //
 // `also` is a second box that counts as inside. A menu rendered through a portal
 // is not a DOM descendant of its trigger, so without it every click on the menu
-// reads as a click away and closes the thing being clicked.
+// reads as a click away and closes the thing being clicked; several boxes count
+// when two portals sit side by side.
 export function useDismiss(
   open: boolean,
   box: RefObject<HTMLElement | null>,
   close: () => void,
-  also?: RefObject<HTMLElement | null>,
+  also?: RefObject<HTMLElement | null> | RefObject<HTMLElement | null>[],
 ) {
   useEffect(() => {
     if (!open) return;
+    const boxes = Array.isArray(also) ? also : also ? [also] : [];
     const away = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (!box.current?.contains(t) && !also?.current?.contains(t)) close();
+      if (!box.current?.contains(t) && !boxes.some((one) => one.current?.contains(t))) close();
     };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;

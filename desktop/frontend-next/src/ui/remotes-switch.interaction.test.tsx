@@ -79,3 +79,51 @@ describe("the machines found in ~/.ssh/config", () => {
     expect(saveRemoteHost.mock.calls.map(([e]) => [e.name, e.useSSHConfig])).toEqual([["attic", true], ["old-nas", true]]);
   });
 });
+
+// Sync dials the host's own kernel: an open pane's port when one is there,
+// otherwise the dial that opens one, and this machine's settings port beside it.
+describe("the sync entry on a settings host row", () => {
+  const port = {
+    syncInventory: async () => ({
+      categories: [{ category: "provider", items: [{ id: "deepseek", name: "deepseek", scope: "user", fingerprint: "p-1", summary: "openai", hasCredential: false }] }],
+    }),
+  };
+
+  function drawSync(runtimes: unknown[]) {
+    const pane = { id: "r1", base: "/rt/r1", host: "gpu-box", root: "/srv", name: "srv" };
+    const hub = {
+      remoteHosts: async () => [host],
+      remoteCandidates: async () => [],
+      wslDistros: async () => ({ available: false, distros: [] }),
+      runtimes: async () => runtimes,
+      openRemote: vi.fn(async () => pane),
+      portFor: vi.fn(() => port),
+      machinePort: vi.fn(() => port),
+    } as unknown as HubPort;
+    render(<Remotes hub={hub} onError={() => {}} />);
+    return { openRemote: hub.openRemote as ReturnType<typeof vi.fn>, portFor: hub.portFor as ReturnType<typeof vi.fn> };
+  }
+
+  it("keeps the row's own items, opens the four kinds and dials the host when no pane is open", async () => {
+    const { openRemote, portFor } = drawSync([]);
+    await userEvent.click(await screen.findByRole("button", { name: /^更多：/ }));
+    expect(screen.getByRole("menuitem", { name: "编辑" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("menuitem", { name: "同步" }));
+    const kinds = screen.getByRole("menu", { name: "同步" });
+    for (const label of ["供应商", "Skill", "MCP", "插件"]) expect(kinds.textContent).toContain(label);
+    await userEvent.click(screen.getByRole("menuitem", { name: "供应商" }));
+    await screen.findByRole("dialog", { name: "与 gpu-box 同步" });
+    expect(openRemote).toHaveBeenCalledWith({ host: "gpu-box" });
+    expect(portFor).toHaveBeenCalled();
+  });
+
+  it("reuses an open pane's port and dials nothing", async () => {
+    const pane = { id: "r9", base: "/rt/r9", host: "gpu-box", root: "/srv", name: "srv" };
+    const { openRemote } = drawSync([pane]);
+    await userEvent.click(await screen.findByRole("button", { name: /^更多：/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "同步" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Skill" }));
+    await screen.findByRole("dialog", { name: "与 gpu-box 同步" });
+    expect(openRemote).not.toHaveBeenCalled();
+  });
+});

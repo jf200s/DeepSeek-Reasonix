@@ -1,12 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t } from "../i18n";
+import type { SyncCategory } from "../port/port";
 import { useDismiss } from "./dismiss";
 import { pinToViewport } from "./place";
 import { StudioIcon } from "./StudioIcon";
+import { SyncCategoryMenu } from "./SyncCategoryMenu";
 import { workspaceMenuKeys } from "./WorkspaceOrder";
 
-export function RemoteProjectMenu({ name, root, host, defaultRoot, busy, onRefresh, onRemove, onMove }: {
+export function RemoteProjectMenu({ name, root, host, defaultRoot, busy, onRefresh, onRemove, onMove, onSync }: {
   name: string;
   root: string;
   host: string;
@@ -16,12 +18,17 @@ export function RemoteProjectMenu({ name, root, host, defaultRoot, busy, onRefre
   onRemove?: () => void;
   // Steps this row's machine up or down the book; a direction with no neighbour is absent.
   onMove?: Partial<Record<-1 | 1, () => void>>;
+  // Opens the sync dialog for this machine's host; absent leaves the entry out.
+  onSync?: (category: SyncCategory) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [kinds, setKinds] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const syncPanel = useRef<HTMLDivElement>(null);
   const close = () => { setOpen(false); trigger.current?.focus(); };
-  useDismiss(open, trigger, close, menu);
+  const also = useMemo(() => (kinds ? [menu, syncPanel] : menu), [kinds]);
+  useDismiss(open, trigger, close, also);
   useLayoutEffect(() => {
     const rect = trigger.current?.getBoundingClientRect();
     if (open && rect && menu.current) pinToViewport(menu.current, rect.right + 8, rect.top, 12);
@@ -48,9 +55,17 @@ export function RemoteProjectMenu({ name, root, host, defaultRoot, busy, onRefre
             <span>{t(direction === -1 ? "common.move_name_up" : "common.move_name_down", { name: host })}</span>
           </button>
         ))}
+        {onSync && (
+          <button role="menuitem" data-action="sync.categories" data-target={host} aria-haspopup="menu" aria-expanded={kinds}
+            disabled={busy} onClick={(event) => { event.stopPropagation(); setKinds((value) => !value); }}>
+            <StudioIcon name="repeat" /><span>{t("sync.menu")}</span>
+          </button>
+        )}
         {onRemove && <button role="menuitem" data-action="remote-host.remove" disabled={busy}
           onClick={() => { close(); onRemove(); }}><StudioIcon name="close" /><span>{t("common.remove_from_the_list")}</span><small>{t("common.keeps_files")}</small></button>}
       </div>
     </div>, document.body)}
+    {open && kinds && <SyncCategoryMenu panel={syncPanel} beside={menu} inside={menu} close={() => setKinds(false)}
+      onPick={(category) => { close(); onSync?.(category); }} />}
   </>;
 }
