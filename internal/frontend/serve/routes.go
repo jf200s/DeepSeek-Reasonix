@@ -40,6 +40,7 @@ func (s *Server) routes() http.Handler {
 	s.registerToolCallRoutes(mux)
 	s.registerRunningWorkRoutes(mux)
 	s.registerProviderRoutes(mux)
+	s.registerSyncRoutes(mux)
 	s.registerRoleRoutes(mux)
 	s.registerWelcomeRoutes(mux)
 	s.registerExportRoutes(mux)
@@ -61,16 +62,7 @@ func (s *Server) routes() http.Handler {
 	s.registerObservabilityRoutes(mux)
 	s.registerScheduleRoutes(mux)
 	mux.HandleFunc("POST /new", s.newSession)
-	mux.HandleFunc("POST /rewind", s.rewind)
-	mux.HandleFunc("POST /branch/at", s.branchAt)
-	mux.HandleFunc("POST /session/tail", s.sessionTail)
-	mux.HandleFunc("POST /rewind/prepare", s.rewindPrepare)
-	mux.HandleFunc("POST /rewind/commit", s.rewindCommit)
-	mux.HandleFunc("POST /rewind/undo", s.rewindUndo)
-	mux.HandleFunc("GET /rewind/undo", s.rewindAvailableUndo)
-	mux.HandleFunc("POST /rewind/file/prepare", s.fileRevertPrepare)
-	mux.HandleFunc("POST /rewind/file/commit", s.fileRevertCommit)
-	mux.HandleFunc("POST /summarize", s.summarize)
+	s.registerRewindRoutes(mux)
 	mux.HandleFunc("POST /tool-approval-mode", s.toolApprovalMode)
 	mux.HandleFunc("POST /workspace-trust", s.workspaceTrust)
 	mux.HandleFunc("POST /auto-approve-tools", s.autoApproveTools)
@@ -127,4 +119,19 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /drop", s.drop)
 	mux.HandleFunc("POST /delete-session", s.deleteSession)
 	return mux
+}
+
+// registerRewindRoutes is the checkpoint movement cluster: rewind, its staged
+// prepare/commit/undo forms, and the file-level revert that shares the plan.
+func (s *Server) registerRewindRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /rewind", s.rewind)
+	mux.HandleFunc("POST /branch/at", s.branchAt)
+	mux.HandleFunc("POST /session/tail", s.sessionTail)
+	mux.HandleFunc("POST /rewind/prepare", s.rewindPrepare)
+	mux.HandleFunc("POST /rewind/commit", s.rewindCommit)
+	mux.HandleFunc("POST /rewind/undo", s.rewindUndo)
+	mux.HandleFunc("GET /rewind/undo", s.rewindAvailableUndo)
+	mux.HandleFunc("POST /rewind/file/prepare", s.fileRevertPrepare)
+	mux.HandleFunc("POST /rewind/file/commit", s.fileRevertCommit)
+	mux.HandleFunc("POST /summarize", s.summarize)
 }

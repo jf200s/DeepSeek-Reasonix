@@ -2,10 +2,13 @@ import { StudioIcon } from "./StudioIcon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import type { HubPort } from "../port/hub";
+import type { AgentPort, SyncCategory } from "../port/port";
 import type { RemoteHost, RemoteHostEdit, RemoteProbe, WSLDistros } from "../port/remote";
 import { say } from "../i18n/kernel";
 import { toggleHiddenHost, useHiddenHosts } from "../state/remotehide";
 import { RemoteDirs } from "./RemoteDirs";
+import { SyncCategoryMenu } from "./SyncCategoryMenu";
+import { SyncDialog } from "./SyncDialog";
 import { useDismiss } from "./dismiss";
 
 interface Props {
@@ -75,6 +78,20 @@ export function Remotes({ hub, onError }: Props) {
   // Browsing dials, and only a row already in the book has an address to dial.
   // A draft being typed has nowhere to go yet, so it types the path instead.
   const [picking, setPicking] = useState(false);
+  // The sync under way, with the two ports it talks to: the host's own — an
+  // open pane's when one is there, otherwise the dial that opens one — and
+  // this machine's settings port.
+  const [syncing, setSyncing] = useState<{ host: string; category: SyncCategory; remote: AgentPort; local: AgentPort } | null>(null);
+
+  const openSync = async (name: string, category: SyncCategory) => {
+    try {
+      const held = (await hub.runtimes()).find((rt) => rt.host === name);
+      const rt = held ?? await hub.openRemote({ host: name });
+      setSyncing({ host: name, category, remote: hub.portFor(rt), local: hub.machinePort() });
+    } catch (e) {
+      onError(e);
+    }
+  };
 
   const reload = useCallback(async () => {
     try {
@@ -186,7 +203,7 @@ export function Remotes({ hub, onError }: Props) {
                 {t(probing === host.name ? "remote.asking" : "common.test_it")}
               </button>
             )}
-            <RemoteMore name={host.name}>
+            <RemoteMore name={host.name} onSync={(category) => void openSync(host.name, category)}>
               {(close) => <>
                 <button role="menuitem" data-action="remote.enable" data-target={host.name} disabled={busy === host.name}
                   onClick={() => { close(); void save({ ...draftOf(host), disabled: !host.disabled }); }}>
@@ -432,6 +449,8 @@ export function Remotes({ hub, onError }: Props) {
           </div>
         </div>
       ) : null}
+
+      {syncing && <SyncDialog remote={syncing.remote} local={syncing.local} category={syncing.category} host={syncing.host} onClose={() => setSyncing(null)} />}
     </div>
   );
 }
@@ -476,18 +495,34 @@ function ProbeCard({ probe, host }: { probe: RemoteProbe; host: string }) {
   );
 }
 
-function RemoteMore({ name, children }: { name: string; children: (close: () => void) => ReactNode }) {
+function RemoteMore({ name, onSync, children }: { name: string; onSync?: (category: SyncCategory) => void; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [kinds, setKinds] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLSpanElement>(null);
+  const syncPanel = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
-  useDismiss(open, box, close);
+  // The kind panel portals to the body, so it counts as inside only when named.
+  useDismiss(open, box, close, kinds ? syncPanel : undefined);
   return (
     <span className="rmthost-more" ref={box}>
       <button className="rmthost-btn" data-action="remote.more" data-target={name} aria-haspopup="menu" aria-expanded={open}
         aria-label={t("remote.more_for_name", { name })} title={t("common.more")} onClick={() => setOpen((v) => !v)}>
         <StudioIcon name="more" />
       </button>
-      {open && <span className="rmthost-menu" role="menu" aria-label={name}>{children(close)}</span>}
+      {open && (
+        <span className="rmthost-menu" role="menu" aria-label={name} ref={menu}>
+          {children(close)}
+          {onSync && (
+            <button role="menuitem" data-action="sync.categories" data-target={name} aria-haspopup="menu" aria-expanded={kinds}
+              onClick={(event) => { event.stopPropagation(); setKinds((v) => !v); }}>
+              {t("sync.menu")}
+            </button>
+          )}
+        </span>
+      )}
+      {open && kinds && <SyncCategoryMenu panel={syncPanel} beside={menu} inside={box} close={() => setKinds(false)}
+        onPick={(category) => { close(); onSync?.(category); }} />}
     </span>
   );
 }

@@ -351,6 +351,12 @@ type RuntimeSettings interface {
 	AutoArchiveSettings() AutoArchiveSettings
 	SaveAutoArchiveSettings(in AutoArchiveSettings) error
 	ArchiveInactiveSessions() int
+	// Config sync: inventory, export and apply of machine-level entities
+	// (providers, skills, MCP servers, plugin packages) between two Reasonix
+	// homes, driven by a frontend that can reach both.
+	SyncInventory(categories []SyncCategory) (SyncInventory, error)
+	SyncExport(req SyncExportRequest) (SyncExportPayload, error)
+	SyncApply(req SyncApplyRequest) (SyncApplyResult, error)
 	ConfigProblem() *ConfigProblem
 	RepairConfigFile() (string, error)
 }

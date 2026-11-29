@@ -14,6 +14,7 @@ const (
 	tsNetworkFile            = "desktop/frontend-next/src/port/network.ts"
 	tsSkillFile              = "desktop/frontend-next/src/port/skill.ts"
 	tsStorageFile            = "desktop/frontend-next/src/port/storage.ts"
+	tsSyncFile               = "desktop/frontend-next/src/port/sync.ts"
 	tsUsageFile              = "desktop/frontend-next/src/port/usage.ts"
 )
 
@@ -144,6 +145,22 @@ var mirroredWireTypesTail = []wireMirror{
 	{"internal/frontend/serve/storage.go", "storageMove", tsStorageFile, "StorageMove"},
 	{"internal/frontend/serve/storage.go", "storageRefusal", tsStorageFile, "StorageRefusal"},
 	{"internal/frontend/serve/storage.go", "storagePlan", tsStorageFile, "StoragePlan"},
+	// sync
+	{"internal/session/control/sync_payload.go", "SyncInventory", tsSyncFile, "SyncInventory"},
+	{"internal/session/control/sync_payload.go", "SyncCategoryView", tsSyncFile, "SyncCategoryView"},
+	{"internal/session/control/sync_payload.go", "SyncItem", tsSyncFile, "SyncItem"},
+	{"internal/session/control/sync_payload.go", "SyncExportRequest", tsSyncFile, "SyncExportRequest"},
+	{"internal/session/control/sync_payload.go", "SyncExportPayload", tsSyncFile, "SyncExportPayload"},
+	{"internal/session/control/sync_payload.go", "SyncItemPayload", tsSyncFile, "SyncItemPayload"},
+	{"internal/session/control/sync_payload.go", "SyncProviderPayload", tsSyncFile, "SyncProviderPayload"},
+	{"internal/session/control/sync_payload.go", "SyncSkillPayload", tsSyncFile, "SyncSkillPayload"},
+	{"internal/session/control/sync_payload.go", "SyncMcpPayload", tsSyncFile, "SyncMcpPayload"},
+	{"internal/session/control/sync_payload.go", "SyncPluginPayload", tsSyncFile, "SyncPluginPayload"},
+	{"internal/session/control/sync_payload.go", "SyncPluginFile", tsSyncFile, "SyncPluginFile"},
+	{"internal/session/control/sync_payload.go", "SyncApplyRequest", tsSyncFile, "SyncApplyRequest"},
+	{"internal/session/control/sync_payload.go", "SyncApplyItem", tsSyncFile, "SyncApplyItem"},
+	{"internal/session/control/sync_payload.go", "SyncApplyResult", tsSyncFile, "SyncApplyResult"},
+	{"internal/session/control/sync_payload.go", "SyncApplyItemResult", tsSyncFile, "SyncApplyItemResult"},
 	// usage
 	{"internal/contract/pricing/money.go", "Money", tsUsageFile, "Money"},
 	{"internal/state/stats/query.go", "DailyTokens", tsUsageFile, "UsageDay"},

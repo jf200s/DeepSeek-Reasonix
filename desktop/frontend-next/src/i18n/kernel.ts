@@ -411,6 +411,16 @@ const SAID: Record<string, string> = {
   "branch.in_use": "kernel.that_branch_is_checked_out",
   "branch.switch_failed": "kernel.git_could_not_complete_the",
 
+  // Config sync between two machines: what the kernel refuses while
+  // inventorying, packing and applying another home's entities. The wording
+  // lives in the sync catalogue under the code's own name.
+  "sync.bad_category": "sync.bad_category",
+  "sync.unknown_item": "sync.unknown_item",
+  "sync.stale_target": "sync.stale_target",
+  "sync.export_failed": "sync.export_failed",
+  "sync.apply_failed": "sync.apply_failed",
+  "sync.editing_disabled": "kernel.this_server_does_not_allow",
+
   // ── 会话 ─────────────────────────────────────────────────────────
   "session.disabled": "kernel.this_server_has_session_switching",
   "session.pending_cleanup": "kernel.this_session_is_being_cleaned",

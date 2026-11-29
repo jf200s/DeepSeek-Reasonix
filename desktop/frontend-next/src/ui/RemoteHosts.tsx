@@ -4,6 +4,7 @@ import { useRailQuery } from "./railsearch";
 import { t } from "../i18n";
 import type { HubPort, RuntimeView, TreeWorkspace } from "../port/hub";
 import { workspaceContains } from "../port/hub";
+import type { AgentPort, SyncCategory } from "../port/port";
 import { REMOTE_STEP_LABEL, type RemoteHost } from "../port/remote";
 import { RemoteProjectMenu } from "./RemoteProjectMenu";
 import type { SessionScope } from "./sessionScope";
@@ -16,6 +17,7 @@ import { Confirm } from "./WorkspaceConfirm";
 import { UnreadCount } from "./UnreadMark";
 import { clearDraftForSession } from "./drafts";
 import { RemoteSessionRow } from "./RemoteSessionRow";
+import { SyncDialog } from "./SyncDialog";
 import { captureSessionFocus, useSessionMutation } from "./useSessionMutation";
 
 // The same ceiling the local column uses. A machine worked on for months holds
@@ -95,6 +97,19 @@ function RemoteHostsView({ hub, hosts, runtimes, active, onOpen, onFocus, reload
       clearDraftForSession(host.name, sessionPath);
       await readTree(host.name);
     }, restore);
+  };
+
+  // The two ports a sync talks to: the host's own — an open pane's when one is
+  // there, otherwise the dial that opens one — and this machine's settings port.
+  const [syncing, setSyncing] = useState<{ host: string; category: SyncCategory; remote: AgentPort; local: AgentPort } | null>(null);
+  const openSync = async (name: string, category: SyncCategory) => {
+    try {
+      const held = runtimes.find((rt) => rt.host === name);
+      const rt = held ?? await hub.openRemote({ host: name });
+      setSyncing({ host: name, category, remote: hub.portFor(rt), local: hub.machinePort() });
+    } catch (e) {
+      onError(e);
+    }
   };
 
   const open = async (host: RemoteHost, workspace?: string, sessionPath?: string) => {
@@ -206,6 +221,7 @@ function RemoteHostsView({ hub, hosts, runtimes, active, onOpen, onFocus, reload
                     </button>
                     <RemoteProjectMenu name={ws.name} root={ws.root} host={host.name} defaultRoot={host.workspace} busy={!!busy}
                       onRefresh={() => void readBook(host.name)}
+                      onSync={(category) => void openSync(host.name, category)}
                       onRemove={ws.booked ? () => void drop(host, ws) : undefined} onMove={moves} />
                   </span>
                 </span>
@@ -259,6 +275,7 @@ function RemoteHostsView({ hub, hosts, runtimes, active, onOpen, onFocus, reload
           );
         });
       })}
+      {syncing && <SyncDialog remote={syncing.remote} local={syncing.local} category={syncing.category} host={syncing.host} onClose={() => setSyncing(null)} />}
     </>
   );
 }

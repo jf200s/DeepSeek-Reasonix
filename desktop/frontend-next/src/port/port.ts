@@ -51,6 +51,7 @@ import type { ScheduleBoard, ScheduleDraft, SchedulePreview, ScheduleResultView,
 import type { Protocol, ProviderHealth, ProviderCheck, ProviderCheckDraft, ProviderDraft, ProviderEdit, ProviderEntry, ProviderModelCheck, ProviderModelCheckRequest, ProviderProbe, ProviderSetup, ProviderRemoval, ProviderPreset, ProviderPresetInstall } from "./provider";
 export type { ModelEffort, ModelLimit, ModelRate, Protocol, ProviderHealth, ProviderCheck, ProviderCheckDraft, ProviderDraft, ProviderEdit, ProviderEntry, ProviderModelCheck, ProviderModelCheckRequest, ProviderProbe, ProviderSetup, ProviderRemoval, ProviderPreset, ProviderPresetInstall } from "./provider";
 import type { TerminalPort } from "./terminal";
+import type { SyncApplyRequest, SyncApplyResult, SyncCategory, SyncExportPayload, SyncExportRequest, SyncInventory } from "./sync";
 import type { StoragePlan, StorageQuery, StorageState } from "./storage";
 import type { FeedbackBoard, FeedbackBoardMe, FeedbackEnv, FeedbackImage, FeedbackLinkedInstall, FeedbackMine, FeedbackReceipt, FeedbackReplyReceipt, FeedbackRequest } from "./feedback";
 import type { PersonaDraft, PersonaSettings, PresentFilesSettings } from "./boundary";
@@ -58,6 +59,7 @@ export type * from "./plugin";
 export type * from "./schedule";
 export type * from "./market";
 export type * from "./feedback";
+export type * from "./sync";
 
 // GET /mcp. One external tool provider. state is ready | connecting | failed |
 // disabled | idle: disabled is switched off and stays off across restarts, idle
@@ -492,6 +494,12 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   exportBackupFile(categories: BackupCategory[], passphrase: string): Promise<BackupFileExport>;
   previewBackupFile(file: string, passphrase: string): Promise<BackupPlan>;
   applyBackupFile(planId: string, items: string[], consented: string[]): Promise<BackupApplyResult>;
+  // Configuration sync between this kernel and another, same routes on both.
+  // The caller holds the two ports and orchestrates; apply rechecks the target
+  // fingerprint it is handed, so the refusals carry sync.* codes.
+  syncInventory(categories?: SyncCategory[]): Promise<SyncInventory>;
+  syncExport(req: SyncExportRequest): Promise<SyncExportPayload>;
+  syncApply(req: SyncApplyRequest): Promise<SyncApplyResult>;
   // A report becomes public only if the maintainers file it as an issue.
   // Refusals carry feedback.* codes; only feedback.offline is safe to retry
   // with the same idempotencyKey. A reply has no key and is never retried by
