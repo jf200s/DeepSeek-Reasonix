@@ -29,6 +29,7 @@ const ROUTES = [
   "/mods", "/git",
   "/host", "/notifications", "/share", "/pair", "/device",
   "/web-access-settings", "/slash", "/workspaces", "/welcome", "/usage", "/config", "/studio",
+  "/sync",
 ];
 
 // REASONIX_SERVE points at a running `reasonix serve`; without it the app boots

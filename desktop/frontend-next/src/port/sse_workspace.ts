@@ -3,7 +3,7 @@ import type { DiscardRequest, GitCommitFiles, GitHistory, GitRepos, PushPlan, Pu
 import type { JobOutput, ToolOutputPage } from "./session";
 import type { SubagentRun, SubagentTranscript } from "./subagent";
 import type { ProcessEntry } from "./process";
-import { SseFeedback } from "./sse_feedback";
+import { SseSync } from "./sse_sync";
 import { host } from "./host";
 import { HttpError } from "./http_error";
 
@@ -16,7 +16,7 @@ function repoQuery(repo: string | undefined, ...rest: string[]): string {
 // The workspace's tree facts: what it differs by and which branch git says it
 // is on. The reads answer from the tree, so a frontend re-asks rather than
 // deriving either from tool events.
-export class SseWorkspace extends SseFeedback {
+export class SseWorkspace extends SseSync {
   opensFiles() { return host().opensFiles(); }
 
   async openFile(path: string) {

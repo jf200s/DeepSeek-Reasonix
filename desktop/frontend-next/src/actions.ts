@@ -1,4 +1,5 @@
 import { MARKET_ACTIONS } from "./actions_market";
+import { SYNC_ACTIONS } from "./actions_sync";
 import { SCHEDULE_ACTIONS } from "./actions_schedule";
 import { DOCUMENT_ACTIONS } from "./actions_document";
 import { FEEDBACK_ACTIONS } from "./actions_feedback";
@@ -784,12 +785,12 @@ export const ACTIONS: UIAction[] = [
   { id: "stall.dismiss", kind: "view", target: "none", proof: "interaction" },
   { id: "provider.remove", kind: "destructive", target: "entity", proof: "interaction" },
   { id: "provider.protocol", kind: "kernel-mutation", target: "entity", proof: "interaction" },
-
   // ── The two side panels. Reached from the keyboard here, and from each
   //    gutter's own grip, which this pass has not annotated yet.
   { id: "rail.star", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.pick", kind: "view", target: "none", proof: "interaction" },
   { id: "rail.jump", kind: "view", target: "none", proof: "interaction" },
+  ...SYNC_ACTIONS,
   ...SCHEDULE_ACTIONS,
   ...DOCUMENT_ACTIONS,
 ];
